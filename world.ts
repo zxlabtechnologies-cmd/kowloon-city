@@ -416,7 +416,8 @@ export function build(scene: T.Scene) {
     for (let i = -1; i <= 1; i++)
       box(x - s * 0.12, y + i * 0.79, z, 0.1, 0.065, 2.4, black);
     box(x - s * 0.18, y - 0.88, z, 0.5, 0.12, 2.6, 0xccccbb, plaster);
-    if (rand() < 0.68) {
+    const pathLevel = x > 9 ? Math.max(0, ((16 - z) * 15) / 28) : 0;
+    if (rand() < 0.68 && (y > pathLevel + 3 || y < pathLevel - 0.5)) {
       box(x - s * 0.35, y - 0.49, z + 0.65, 0.57, 0.6, 0.86, 0xaba598);
       for (let j = -4; j <= 4; j++)
         box(
@@ -517,7 +518,7 @@ export function build(scene: T.Scene) {
     plant(x, z, h);
   for (const [x, z] of [
     [-10.93, 4.1],
-    [-1.26, -8.9],
+    [-1.26, -15.88],
     [1.02, -2.5],
     [-10.44, -14],
     [-1.15, 9.9],
@@ -626,9 +627,21 @@ export function build(scene: T.Scene) {
       box(s * 5.3, 1.5, z - 1.51, 7.6, 3, 0.18, 0xada586, plaster, true);
       if (shop || home) tileFloor(s * 5.42, z + 1.45);
       if (shop) {
-        sign(s * 1.47, 2.64, z + 1.3, "榮記雲吞麵家", amber, s, 0.46);
+        sign(
+          s * 1.47,
+          2.64,
+          z + 1.3,
+          s > 0 ? "榮記雲吞麵家" : "新華茶餐廳",
+          s > 0 ? amber : teal,
+          s,
+          0.46,
+        );
         for (let i = 0; i < 24; i++) {
-          const shade = [0xb52b1b, 0xd8c5a1, 0x345074, 0xd8c5a1][i % 4];
+          const shade = (
+            s > 0
+              ? [0xb52b1b, 0xd8c5a1, 0x345074, 0xd8c5a1]
+              : [0x57816d, 0x959369, 0x486e5e, 0xbbbd93]
+          )[i % 4];
           box(
             s * 1,
             2.65,
@@ -804,7 +817,7 @@ export function build(scene: T.Scene) {
           cyl(X, 1.66, Z, 0.026, 0.17, 0xdd3214);
           lamp(X - s * 0.16, 2.01, Z, red, 2.4, 1.82);
         }
-        lamp(s * 2, 2.16, z + 0.42, amber, 9, 2.4);
+        lamp(s * 2, 2.16, z + 0.42, amber, s > 0 ? 4 : 9, 2.4);
         cyl(s * 2, 2.17, z + 0.42, 0.14, 0.23, 0xffedab, lit);
       } else if (home) {
         shadow(s * 7.43, 0.1, z + 0.15, 4.36, 3.46);
@@ -965,11 +978,13 @@ export function build(scene: T.Scene) {
           0.07,
           black,
         );
+      // Stagger stacks of vented delivery crates along the shutters.
+      const pile = z - 3 + (s > 0 ? 0.37 : -0.39);
       for (let i = 0; i < (s === 1 ? 2 : 3); i++) {
         box(
           s * 1.03,
           0.22 + i * 0.43,
-          z - 3,
+          pile,
           0.56,
           0.41,
           0.83,
@@ -977,11 +992,43 @@ export function build(scene: T.Scene) {
           plain,
           true,
         );
+        for (const side of [-1, 1]) {
+          for (let k = 0; k < 5; k++)
+            box(
+              s * 1.03,
+              0.115 + i * 0.43 + k * 0.058,
+              pile + side * 0.422,
+              0.48,
+              0.034,
+              0.015,
+              black,
+            );
+          for (let k = 0; k < 4; k++)
+            box(
+              s * 1.03 + k * 0.148 - 0.224,
+              0.222 + i * 0.43,
+              pile + side * 0.437,
+              0.018,
+              0.38,
+              0.015,
+              0x87745a,
+            );
+        }
+        for (let k = 0; k < 6; k++)
+          box(
+            s * 0.709,
+            0.22 + i * 0.43,
+            pile + k * 0.131 - 0.33,
+            0.024,
+            0.388,
+            0.024,
+            0x625442,
+          );
         for (let j = 0; j < 5; j++)
           box(
             s * 0.74,
             0.1 + i * 0.43 + j * 0.064,
-            z - 3,
+            pile,
             0.03,
             0.028,
             0.79,
@@ -1083,13 +1130,104 @@ export function build(scene: T.Scene) {
         cable(s, 5 + rand(), z, 11.7 * s, 5 + rand(), z + rand(), rand() * 1.5);
     }
   }
-  sign(9.95, 2.35, 16.55, "天台", amber, 0, 0.47);
+  // A public stair from the south lane. Gate the passages underneath.
+  for (const z of [-6, 6]) {
+    box(9.48, 1.51, z, 0.12, 3.03, 2.99, 0x746f67, stone, true);
+    facade(z > 0 ? 1 : 0, 9.408, z, -pi / 2, 2.96);
+  }
+  sign(9.88, 2.51, 16.55, "天台", amber, 0, 0.42);
+  sign(5.54, 2.56, 16.78, "天台入口", teal, -1, 0.33);
+  // The rail rises with the 84 treads.
+  cyl(
+    9.82,
+    8.64,
+    2,
+    0.043,
+    Math.hypot(15, 28),
+    0x8a7150,
+    rust,
+    Math.atan2(-28, 15),
+  );
+  for (let i = 0; i < 84; i += 4)
+    cyl(9.82, 1.14 + (15 * i) / 84 - 0.51, 16 - i / 3, 0.026, 1.05, 0x918977);
+  for (const [x, z] of [
+    [-9.64, -12],
+    [-9.64, 0],
+    [-9.64, 12],
+  ]) {
+    facade(2, x, z - 2.6, -pi / 2, 2.8);
+    facade(1, x, z + 1.2, -pi / 2, 2.91);
+    if (z !== 0)
+      sign(
+        -10.12,
+        3.25,
+        z - 1,
+        z > 0 ? "洗衣" : "冰室",
+        z > 0 ? teal : red,
+        0,
+        0.39,
+      );
+    cyl(-9.77, 2.69, z, 0.066, 8.94, 0x988779, rust, pi / 2);
+    for (const k of [-2.9, 0, 2.9])
+      cyl(-9.77, 2.69, z + k, 0.082, 0.12, black, plain, pi / 2);
+  }
+  for (const x of [-8, -4, 4, 8]) {
+    for (const s of [-1, 1])
+      facade(x * s > 0 ? 0 : 1, x, s * 18.68, s > 0 ? pi : 0, 3.85);
+  }
+  // Vary each cross lane with suspended laundry, small businesses and address plates.
+  for (const [x, z, text] of [
+    [-6, -6, "理髮店"],
+    [6, 6, "士多"],
+    [-6, 6, "裁縫"],
+    [6, -6, "電器"],
+  ] as const) {
+    sign(x, 2.66, z - 0.96, text, z * x > 0 ? red : amber, 0, 0.33);
+    for (const e of [-1, 1])
+      box(x, 2.66 + e * 0.29, z - 1.17, 0.051, 0.06, 0.73, black);
+    for (let k = 0; k < 3; k++) {
+      const X = x + (k - 1) * 0.69;
+      cable(X, 4.35, z - 1.43, X, 4.25, z + 1.43, 0.23);
+      const clothY = 4.1;
+      const towel = new T.PlaneGeometry(0.52, 0.76, 12, 10);
+      const p = towel.attributes.position;
+      for (let j = 0; j < p.count; j++)
+        p.setZ(
+          j,
+          0.032 * Math.sin(p.getX(j) * 36) + 0.04 * Math.sin(9 * p.getY(j)),
+        );
+      towel.computeVertexNormals();
+      put(
+        towel,
+        k === 1 ? blanket : plain,
+        [0x55647b, 0xc4a687, 0xb6a190][k],
+        X,
+        clothY - 0.37,
+        z + 0.08 + k * 0.21,
+        0,
+        pi / 2,
+      );
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const z of [-6, 6]) {
+      cyl(side * 5, 3.426, z, 0.056, 2.95, black, plain, pi / 2);
+      for (const d of [-0.63, 0.63])
+        box(side * 5 + d, 3.38, z, 0.035, 0.13, 0.1, black);
+    }
+  }
   for (let i = 0; i < 84; i++) {
     const y = ((i + 1) * 15) / 84,
       z = 16 - (i + 0.5) / 3;
     box(10.57, y - 0.11, z, 2.14, 0.22, 0.34, 0xbbbbaa, stone);
     box(9.55, y + 0.43, z, 0.12, 1.3, 0.34, 0x636762, plaster);
-    if (i % 14 === 0) lamp(11.25, y + 2, z, amber, 4);
+    if (i % 14 === 0) {
+      lamp(11.25, y + 2, z, amber, 4);
+      box(11.47, y + 2.02, z, 0.2, 0.47, 0.23, black);
+      cyl(11.32, y + 2, z, 0.068, 0.346, 0xffdd91, lit);
+      for (const k of [-1, 1])
+        cyl(11.32, y + 2 + 0.18 * k, z, 0.088, 0.062, black);
+    }
   }
   box(10.58, 14.9, -14.25, 2.18, 0.2, 4.5, 0xbbbbaa, stone);
   for (const z of [-6, 6]) box(5.5, 14.87, z, 8, 0.26, 3, 0x999997, stone);
@@ -1244,6 +1382,8 @@ export function build(scene: T.Scene) {
         c.setXYZ(i, c.getX(i) * r * ao, c.getY(i) * g * ao, c.getZ(i) * b * ao);
       }
     const mesh = new T.Mesh(geo, m);
+    mesh.castShadow = m !== shadowMat && m !== lit;
+    mesh.receiveShadow = mesh.castShadow;
     geo.computeBoundingBox();
     chunks.push({ mesh, box: geo.boundingBox!, region });
     scene.add(mesh);
@@ -1259,13 +1399,13 @@ export function build(scene: T.Scene) {
   mat.uniforms.grit = { value: texture("asphalt_02_nor_gl", true) };
   mat.uniforms.road = { value: texture("asphalt_02_diff") };
   mat.uniforms.deck = { value: 0 };
-  mat.uniforms.torch = { value: 0 };
+
   mat.uniforms.time = { value: 0 };
   mat.vertexShader =
     "varying vec2 st;\n" +
     mat.vertexShader.replace("vUv =", "st=uv*vec2(8.,13.);vUv =");
   mat.fragmentShader =
-    "varying vec2 st; uniform sampler2D grit,road;uniform float time,deck,torch;\n" +
+    "varying vec2 st; uniform sampler2D grit,road;uniform float time,deck;\n" +
     mat.fragmentShader.replace(
       "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );",
       `
@@ -1281,10 +1421,9 @@ vec2 delta=fract(cell)-.5;
 float radius=length(delta);
 float ring=(1.-smoothstep(.0,.041,abs(radius-age*.47)))*(1.-age);
 q+=d*vec2(.041,.21)+ring*delta*.059;
-vec2 offset=q-.5;
-float beam=torch*exp(-dot(offset,offset)*35.);
+
 vec3 col=texture2D(tDiffuse,q).rgb;
-gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.21+col+beam*3.)+ring*.042,1.);`,
+gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.137+col)+ring*.042,1.);`,
     );
   const drawMirror = ground.onBeforeRender.bind(ground);
   const lastEye = new V(),
@@ -1304,6 +1443,28 @@ gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.21+col+beam*3.)+rin
     lastUpdate = time;
     drawMirror(...args);
   };
+  // Add direct light and projected shadows to the asphalt independently of the reflection.
+  const diffuse = mat.uniforms.road.value.clone();
+  diffuse.repeat.set(8, 13);
+  const directMaterial = new T.MeshPhongMaterial({
+    map: diffuse,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    specular: 0x121212,
+    shininess: 18,
+    opacity: 0.43,
+  });
+  directMaterial.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      "outgoingLight=reflectedLight.directDiffuse+reflectedLight.directSpecular;\n#include <opaque_fragment>",
+    );
+  };
+  const direct = new T.Mesh(ground.geometry, directMaterial);
+  direct.receiveShadow = true;
+  direct.position.z = 0.0012;
+  ground.add(direct);
   scene.add(ground);
   const streetBase = new T.Mesh(
     new T.PlaneGeometry(25, 40),
@@ -1315,6 +1476,7 @@ gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.21+col+beam*3.)+rin
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4();
   function visibility(camera: T.PerspectiveCamera) {
+    diffuse.repeat.set(8 * ground.scale.x, 13 * ground.scale.y);
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(
       matrix.multiplyMatrices(
@@ -1342,6 +1504,18 @@ gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.21+col+beam*3.)+rin
         mesh.visible = false;
     }
   }
+  const counterLight = new T.SpotLight(0xffac62, 6.8, 7, 1.08, 0.72);
+  counterLight.position.set(2.02, 2.03, 0.42);
+  counterLight.target.position.set(0.44, 0.16, 0.55);
+  counterLight.castShadow = true;
+  counterLight.shadow.mapSize.set(1024, 1024);
+  counterLight.shadow.camera.near = 0.07;
+  counterLight.shadow.normalBias = 0.014;
+  counterLight.shadow.bias = -0.00022;
+  counterLight.shadow.radius = 2.7;
+  counterLight.shadow.autoUpdate = false;
+  counterLight.shadow.needsUpdate = true;
+  scene.add(counterLight, counterLight.target);
   const glow = new T.PointLight(0xff230a, 6, 5);
   glow.position.set(0.42, 3.02, 3.19);
   scene.add(glow);

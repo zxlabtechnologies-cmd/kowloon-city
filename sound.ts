@@ -7,6 +7,55 @@ export function ambience() {
   const noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  function sourceAt(x: number, y: number, z: number) {
+    const pan = ctx.createPanner();
+    pan.setPosition(x, y, z);
+    pan.refDistance = 1.4;
+    pan.connect(master);
+    return pan;
+  }
+  function hum(
+    x: number,
+    y: number,
+    z: number,
+    frequency: number,
+    gain: number,
+  ) {
+    const pan = sourceAt(x, y, z);
+    for (const ratio of [1, 2.006, 3]) {
+      const osc = ctx.createOscillator(),
+        level = ctx.createGain();
+      level.gain.value = gain / ratio;
+      osc.frequency.value = frequency * ratio;
+      osc.connect(level).connect(pan);
+      osc.start();
+    }
+  }
+  hum(4, 16, -5, 68, 0.066);
+  hum(-5, 1, 3.5, 100, 0.023);
+  hum(0, 3.25, 3, 50, 0.039);
+  hum(-10, 2, -4, 84, 0.054);
+  const outlets = [
+    sourceAt(0.6, 0.1, -2),
+    sourceAt(-0.6, 0.1, 10),
+    sourceAt(-0.6, 0.1, -14),
+  ];
+  let dripAt = 0;
+  function drop(now: number) {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain();
+    const freq = 590 + Math.random() * 690;
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.58, now + 0.046);
+    gain.gain.setValueAtTime(0.034, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.133);
+    osc
+      .connect(gain)
+      .connect(outlets[Math.floor(Math.random() * outlets.length)]);
+    osc.start(now);
+    osc.stop(now + 0.14);
+    dripAt = now + 0.16 + Math.random() * 0.94;
+  }
   function layer(freq: number, volume: number, x?: number, z = 0) {
     const src = ctx.createBufferSource(),
       filter = ctx.createBiquadFilter(),
@@ -19,10 +68,7 @@ export function ambience() {
     gain.gain.value = volume;
     src.connect(filter).connect(gain);
     if (x !== undefined) {
-      const pan = ctx.createPanner();
-      pan.setPosition(x, 1.6, z);
-      pan.refDistance = 1.4;
-      gain.connect(pan).connect(master);
+      gain.connect(sourceAt(x, 1.6, z));
     } else gain.connect(master);
     src.start();
     return gain;
@@ -32,19 +78,38 @@ export function ambience() {
   layer(7400, 0.44, 2, 0);
   layer(5400, 0.52, -2, -12);
   layer(360, 0.92, -1, 8);
-  const step = layer(650, 0);
+  const step = layer(650, 0),
+    splash = layer(3850, 0),
+    wind = layer(290, 0);
+
   return {
     ctx,
     update(p: Vector3, f: Vector3, walk: boolean) {
       ctx.listener.setPosition(p.x, p.y, p.z);
       ctx.listener.setOrientation(f.x, f.y, f.z, 0, 1, 0);
-      rain.gain.setTargetAtTime(
-        p.y < 4 && Math.abs(p.x) > 1.6 && Math.abs(p.x) < 9.5 ? 0.09 : 0.24,
+      const inside =
+        p.y < 4 &&
+        Math.abs(p.x) > 1.6 &&
+        Math.abs(p.x) < 9.5 &&
+        Math.abs(p.z - Math.round(p.z / 12) * 12) < 4.5;
+      if (ctx.state === "running" && ctx.currentTime > dripAt)
+        drop(ctx.currentTime);
+      wind.gain.setTargetAtTime(
+        Math.max(0, p.y - 10) *
+          (0.06 + 0.023 * Math.sin(0.7 * ctx.currentTime)),
         ctx.currentTime,
-        0.24,
+        0.3,
       );
+      rain.gain.setTargetAtTime(inside ? 0.068 : 0.24, ctx.currentTime, 0.24);
       if (walk) {
-        step.gain.value = 0.51;
+        if (!inside) {
+          splash.gain.setValueAtTime(
+            0.085 + Math.random() * 0.08,
+            ctx.currentTime,
+          );
+          splash.gain.setTargetAtTime(0.0001, ctx.currentTime + 0.02, 0.047);
+        }
+        step.gain.setValueAtTime(0.48 + Math.random() * 0.1, ctx.currentTime);
         step.gain.setTargetAtTime(0.001, ctx.currentTime, 0.045);
       }
     },

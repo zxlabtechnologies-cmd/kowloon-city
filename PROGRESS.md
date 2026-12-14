@@ -17,14 +17,26 @@
 - Inspected browser captures from the main alley, cross lane, shop, apartment and rooftop. Replaced the clipped skyline cylinder with a dome after inspecting the roof.
 - Passed npm run build and npm test in Chromium with software WebGL. The scripted route enters a shop and a flat, climbs the stair, crosses the roof and returns. The browser test also sends movement, flashlight and pause input.
 
-## Remaining
+## Gameplay verification and finishing work
 
-- Check wider play routes and finalise near-field clutter, sound and lighting variations.
+- Inspected the rear alley, stairs and opposing street views. Moved air conditioners out of the stair route and added a sloped handrail, gate panels, work lights, cable supports, laundry, and directional signage.
+- Added projected shadows for the shop lamp and flashlight, direct lighting over wet asphalt, animated turbulent steam, positional dripping sounds, ventilation hum, rooftop wind, and footsteps that change indoors.
+- Extended the browser test to traverse both shops and both flats, loop through the west lane, check collision with the noodle counter, cross the roof and return. A failed test exposed rubbish obstructing the second shop. Moved it and verified the route. The test steps animation frames explicitly, checks running speed and mute, toggles the flashlight and pauses.
+- Final checks passed with npm run build and npm test. The preview returned HTTP 200 on port 5173. Vite warns about the size of the main bundle, approximately 609 kB minified or 158 kB gzipped.
+- The reference demo could not finish loading under software WebGPU. Used the repository and a [published Kōenji gameplay capture](https://neongamewall.com/game/koenji-station) for comparison.
+
+### Chromium captures from gameplay
+
+[Main alley](docs/views/alley.png) · [Noodle counter](docs/views/shop.png) · [Apartment](docs/views/apartment.png) · [Roof](docs/views/roof.png)
+
+## Remaining refinements
+
+- Profile on physical GPUs and tune the reflection resolution for low-powered hardware. Give the second shop and apartment more distinct furniture and floor plans.
 - A physical GPU performance comparison is unavailable in this workspace. The location is an artistic interpretation of Kowloon, with repeated rooms and some small text baked into textures.
 
 ## Run locally
 
-Use npm ci and npm run dev -- --port 5173. For the browser checks, install Playwright Chromium and run npm test with the preview running. Click Enter City, move with WASD, look with the mouse, run with Shift, use F for the torch and Escape to pause. The roof stair begins under the 天台 sign at the southeast corner.
+Use npm ci and npm run dev -- --port 5173. For the browser checks, install Playwright Chromium and run npm test with the preview running. Click Enter City, move with WASD, look with the mouse, run with Shift, use F for the torch, M to mute and Escape to pause. The roof stair begins under the 天台 sign at the southeast corner.
 
 ## Assets
 

@@ -1,11 +1,12 @@
 import * as T from "three";
+import { vapour } from "./atmosphere";
 import { optics } from "./optics";
 import { build } from "./world";
 import { ambience } from "./sound";
 const menu = document.querySelector("main")!,
   entry = document.querySelector("#enter span")!,
   hint = document.querySelector("aside")!,
-  sound = document.querySelector("#sound")!;
+  sound = document.querySelector<HTMLButtonElement>("#sound")!;
 let audio: ReturnType<typeof ambience> | undefined,
   muted = false,
   active = false,
@@ -42,6 +43,13 @@ let renderer: T.WebGLRenderer,
   last = 0,
   scale = 1;
 const beam = new T.SpotLight(0xffefcf, 0, 15, 0.49, 0.72);
+beam.castShadow = true;
+beam.shadow.mapSize.set(512, 512);
+beam.shadow.camera.near = 0.065;
+beam.shadow.bias = -0.0003;
+beam.shadow.normalBias = 0.012;
+beam.shadow.autoUpdate = false;
+beam.shadow.needsUpdate = true;
 beam.target.position.z = -4;
 beam.position.set(0.16, -0.31, 0);
 camera.add(beam, beam.target);
@@ -72,6 +80,11 @@ window.addEventListener("keydown", (e) => {
   if (!active) return;
   keys.add(e.code);
   if (e.code === "Escape") pause();
+  if (e.code === "KeyM" && !e.repeat) {
+    sound.click();
+    if (muted) audio?.ctx.suspend();
+    else audio?.ctx.resume();
+  }
   if (e.code === "KeyF" && !e.repeat) beam.intensity = beam.intensity ? 0 : 29;
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
@@ -85,7 +98,7 @@ window.addEventListener("mousemove", (e) => {
   );
 });
 const rain = new T.BufferAttribute(new Float32Array(6 * 3600), 3);
-const clouds: T.Sprite[] = [];
+let steam: ReturnType<typeof vapour>;
 const seeds = Float32Array.from(
   { length: rain.count },
   (_, i) => Math.sin(i * 747) * 879,
@@ -95,6 +108,8 @@ function init() {
     antialias: false,
     powerPreference: "high-performance",
   });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
   document.body.append(renderer.domElement);
   resize();
   window.addEventListener("resize", resize);
@@ -116,21 +131,7 @@ function init() {
   );
   lines.frustumCulled = false;
   scene.add(lines);
-  for (const p of world.vents)
-    for (let j = 0; j < 8; j++) {
-      const sprite = new T.Sprite(
-        new T.SpriteMaterial({
-          map: world.halo,
-          color: 0xffedcd,
-          transparent: true,
-          depthWrite: false,
-          blending: T.AdditiveBlending,
-        }),
-      );
-      sprite.position.copy(p);
-      clouds.push(sprite);
-      scene.add(sprite);
-    }
+  steam = vapour(scene, world.vents);
   ready = true;
 }
 function weather() {
@@ -159,14 +160,7 @@ function weather() {
     );
   }
   rain.needsUpdate = true;
-  clouds.forEach((s, i) => {
-    const t = (clock * 0.68 + i * 0.125) % 1;
-    s.position.copy(world.vents[Math.floor(i / 8)]);
-    s.position.y += t * 1.27;
-    s.position.x += Math.sin(3 * t + i) * t * 0.24;
-    s.scale.setScalar(0.23 + t * 0.98);
-    s.material.opacity = 0.29 * (1 - t);
-  });
+  steam.value = clock;
   world.mat.uniforms.time.value = clock;
 }
 export const pos = camera.position;
@@ -174,6 +168,7 @@ export let height = 0;
 export function move(x: number, z: number) {
   if (Math.abs(z) > 18.21 || Math.abs(x) > 11.29) return;
   const stairs = x >= 9.83 && z <= 16;
+  if (stairs && z > -12.4 && x < 10.05) return;
   const roof = height > 14.7 && x < 9.83;
   if (roof) {
     if (x < 1.9 || Math.abs(z) > 16.1 || (x > 9.12 && z > -12.4)) return;
@@ -201,7 +196,7 @@ let samples = 0,
   elapsed = 0;
 function frame(now: number) {
   if (!active) return;
-  const dt = Math.min(0.07, (now - last) / 1000);
+  const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.07);
   last = now;
   clock += dt;
   const travel = new T.Vector3(axis("KeyD", "KeyA"), 0, axis("KeyS", "KeyW"))
@@ -223,7 +218,7 @@ function frame(now: number) {
   world.ground.position.set(deck ? 5.5 : 0, deck ? 15.012 : 0, 0);
   world.ground.scale.set(deck ? 0.32 : 1, deck ? 0.82 : 1, 1);
   world.mat.uniforms.deck.value = Number(deck);
-  world.mat.uniforms.torch.value = beam.intensity / 29;
+  beam.shadow.autoUpdate = beam.intensity > 0;
   scene.fog!.color.setHex(height > 10 ? 0x122830 : 0x143238);
   (scene.fog as T.FogExp2).density = 0.047 - height * 0.0012;
   audio?.update(
@@ -254,7 +249,7 @@ function frame(now: number) {
 }
 const fonts = document.fonts.load(
   '700 44px "Noto Sans TC"',
-  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶",
+  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶新華入口洗衣冰室店士多裁縫電器",
 );
 document.querySelector("#enter")!.addEventListener("click", async () => {
   if (loading) return;
