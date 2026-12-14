@@ -17,7 +17,7 @@ try {
   await page.waitForTimeout(2500);
   await page.screenshot({ path: "/tmp/street.jpg", timeout: 60000 });
   await page.evaluate(async () => {
-    const game = await import("/main.ts");
+    const game = await import(document.querySelector("script[src*=main]").src);
     const p = game.pos;
     function walk(x, z, level = 0) {
       const start = p.clone(),

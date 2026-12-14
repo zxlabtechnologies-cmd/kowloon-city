@@ -1,5 +1,6 @@
 import * as T from "three";
-import { build, rand } from "./world";
+import { optics } from "./optics";
+import { build } from "./world";
 import { ambience } from "./sound";
 const menu = document.querySelector("main")!,
   entry = document.querySelector("#enter span")!,
@@ -30,9 +31,10 @@ document
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(75, 1, 0.045, 110);
 camera.rotation.order = "YXZ";
-camera.position.set(-0.18, 1.59, 7.78);
-camera.rotation.x = 0.045;
+camera.position.set(-0.24, 1.59, 6.56);
+camera.rotation.x = 0.087;
 const keys = new Set<string>();
+let compose: ReturnType<typeof optics>;
 let renderer: T.WebGLRenderer,
   world: ReturnType<typeof build>,
   clock = 0,
@@ -41,7 +43,7 @@ let renderer: T.WebGLRenderer,
   scale = 1;
 const beam = new T.SpotLight(0xffefcf, 0, 15, 0.49, 0.72);
 beam.target.position.z = -4;
-beam.position.set(0.16, -0.19, 0);
+beam.position.set(0.16, -0.31, 0);
 camera.add(beam, beam.target);
 scene.add(camera);
 function resize() {
@@ -82,8 +84,12 @@ window.addEventListener("mousemove", (e) => {
     1.51,
   );
 });
-const rain = new T.BufferAttribute(new Float32Array(6 * 1850), 3);
+const rain = new T.BufferAttribute(new Float32Array(6 * 3600), 3);
 const clouds: T.Sprite[] = [];
+const seeds = Float32Array.from(
+  { length: rain.count },
+  (_, i) => Math.sin(i * 747) * 879,
+);
 function init() {
   renderer = new T.WebGLRenderer({
     antialias: false,
@@ -96,13 +102,14 @@ function init() {
   scene.fog = new T.FogExp2(0x143238, 0.047);
   scene.add(new T.HemisphereLight(0xe2fbff, 0x8caead, 1.83));
   world = build(scene);
+  compose = optics(renderer, camera);
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", rain);
   const lines = new T.LineSegments(
     geo,
     new T.LineBasicMaterial({
       color: 0xc4f4ff,
-      opacity: 0.19,
+      opacity: 0.17,
       transparent: true,
       depthWrite: false,
     }),
@@ -132,10 +139,8 @@ function weather() {
     const d = i < 90 ? world.drips[i % 6] : null;
     const x = d
       ? d.x + 0.012 * Math.sin(i)
-      : p.x + ((((Math.sin(i * 747) * 879 + p.x * -1) % 14) + 21) % 14) - 7;
-    const z = d
-      ? d.z
-      : p.z + ((((Math.cos(i * 54) * 452 - p.z) % 14) + 21) % 14) - 7;
+      : p.x + ((((seeds[i * 2] + p.x * -1) % 14) + 21) % 14) - 7;
+    const z = d ? d.z : p.z + ((((seeds[i * 2 + 1] - p.z) % 14) + 21) % 14) - 7;
     const y = d
       ? 2.4 - ((clock * 4 + i * 0.733) % 2.4)
       : p.y + 7 - ((clock * 9 + i * 3.735) % 10);
@@ -146,16 +151,21 @@ function weather() {
       y < 15 &&
       Math.abs(z - Math.round(z / 12) * 12) < 4.5;
     rain.setXYZ(i * 2, x, y, z);
-    rain.setXYZ(i * 2 + 1, x, hidden ? y : y - (d ? 0.055 : 0.16), z);
+    rain.setXYZ(
+      i * 2 + 1,
+      x + (hidden || d ? 0 : 0.006),
+      hidden ? y : y - (d ? 0.055 : 0.05 + (0.12 * (i % 7)) / 6),
+      z,
+    );
   }
   rain.needsUpdate = true;
   clouds.forEach((s, i) => {
     const t = (clock * 0.68 + i * 0.125) % 1;
     s.position.copy(world.vents[Math.floor(i / 8)]);
-    s.position.y += t * 1.13;
+    s.position.y += t * 1.27;
     s.position.x += Math.sin(3 * t + i) * t * 0.24;
     s.scale.setScalar(0.23 + t * 0.98);
-    s.material.opacity = 0.19 * (1 - t);
+    s.material.opacity = 0.29 * (1 - t);
   });
   world.mat.uniforms.time.value = clock;
 }
@@ -187,6 +197,8 @@ export function move(x: number, z: number) {
 const axis = (a: string, b: string) =>
   Number(keys.has(a)) - Number(keys.has(b));
 const forward = new T.Vector3();
+let samples = 0,
+  elapsed = 0;
 function frame(now: number) {
   if (!active) return;
   const dt = Math.min(0.07, (now - last) / 1000);
@@ -206,25 +218,43 @@ function frame(now: number) {
   const prev = Math.floor(stride);
   stride += Math.hypot(pos.x - x, pos.z - z) / 0.83;
   pos.y = height + 1.59 + 0.024 * Math.sin(stride * 6.28);
-  world.ground.visible = height < 6;
+  const deck = height > 13.9;
+  world.ground.visible = height < 6 || deck;
+  world.ground.position.set(deck ? 5.5 : 0, deck ? 15.012 : 0, 0);
+  world.ground.scale.set(deck ? 0.32 : 1, deck ? 0.82 : 1, 1);
+  world.mat.uniforms.deck.value = Number(deck);
+  world.mat.uniforms.torch.value = beam.intensity / 29;
   scene.fog!.color.setHex(height > 10 ? 0x122830 : 0x143238);
-  (scene.fog as T.FogExp2).density = 0.047 - height * 0.0019;
+  (scene.fog as T.FogExp2).density = 0.047 - height * 0.0012;
   audio?.update(
     pos,
     camera.getWorldDirection(forward),
     prev !== Math.floor(stride),
   );
   weather();
-  renderer.render(scene, camera);
-  if (clock > 1 && dt > 0.046 && scale > 0.65) {
-    scale -= 0.125;
-    resize();
+  world.visibility(camera);
+  compose(scene);
+  samples++;
+  elapsed += dt;
+  if (samples === 24) {
+    const mean = elapsed / samples;
+    const target =
+      mean > 0.036
+        ? Math.max(0.65, scale - 0.1)
+        : mean < 0.019
+          ? Math.min(1, scale + 0.05)
+          : scale;
+    if (scale !== target) {
+      scale = target;
+      resize();
+    }
+    samples = elapsed = 0;
   }
   requestAnimationFrame(frame);
 }
 const fonts = document.fonts.load(
   '700 44px "Noto Sans TC"',
-  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台",
+  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶",
 );
 document.querySelector("#enter")!.addEventListener("click", async () => {
   if (loading) return;
@@ -233,9 +263,11 @@ document.querySelector("#enter")!.addEventListener("click", async () => {
   try {
     audio ??= ambience();
     if (!muted) audio.ctx.resume();
+    else audio.ctx.suspend();
     document.body.requestPointerLock?.()?.catch(() => {});
     await fonts;
     if (!ready) init();
+    await world.loaded;
     active = true;
     menu.hidden = true;
     hint.hidden = false;

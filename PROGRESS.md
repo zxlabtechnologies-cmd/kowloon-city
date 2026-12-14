@@ -9,10 +9,23 @@
 - Implemented first-person walking, running, flashlight, collision, pause and resume. Web Audio synthesizes rain, footsteps and positional shop ambience.
 - Started the Vite preview on port 5173 and passed the TypeScript and production build.
 
-## Verification in progress
+## Realism and performance pass
 
-Browser rendering, performance and walkable routes.
+- Added original texture atlases for shop shutters, tenement gates, kitchen supplies, household furniture and tile. Added bowls, utensils, menu boards, red lanterns, leaf geometry, drain covers, rooftop antennae, railings, pipework and tank ladders.
+- Added contact shadows, screen-space occlusion, HDR highlights, lens scatter, colour grading and subtle film grain. Reflections follow the player from the street to the roof. The wet surfaces show expanding rings at rain impacts.
+- Divided static batches by level and block, reduced subdivisions, cached stationary reflections and added adaptive resolution. The same 960 × 600 starting view submitted 1,549,212 vertex/index references instead of 2,548,620 across the WebGL passes in a Chromium capture. This measures geometric work, not frame rate.
+- Inspected browser captures from the main alley, cross lane, shop, apartment and rooftop. Replaced the clipped skyline cylinder with a dome after inspecting the roof.
+- Passed npm run build and npm test in Chromium with software WebGL. The scripted route enters a shop and a flat, climbs the stair, crosses the roof and returns. The browser test also sends movement, flashlight and pause input.
+
+## Remaining
+
+- Check wider play routes and finalise near-field clutter, sound and lighting variations.
+- A physical GPU performance comparison is unavailable in this workspace. The location is an artistic interpretation of Kowloon, with repeated rooms and some small text baked into textures.
+
+## Run locally
+
+Use npm ci and npm run dev -- --port 5173. For the browser checks, install Playwright Chromium and run npm test with the preview running. Click Enter City, move with WASD, look with the mouse, run with Shift, use F for the torch and Escape to pause. The roof stair begins under the 天台 sign at the southeast corner.
 
 ## Assets
 
-The generated title artwork is separate from the interactive WebGL world. Surface maps are CC0 from Poly Haven, using the 1K diffuse and OpenGL normal variants of [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004), [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02). Fontsource supplies Barlow Condensed and Noto Sans TC. The [reference project](https://github.com/norio/tokyo-platform) informed exploration controls and reflection choices.
+The generated storefront and furnishing atlases and sky panorama are mapped onto geometry. The generated title artwork is separate from the interactive WebGL world. Surface maps are CC0 from Poly Haven, using the 1K diffuse and OpenGL normal variants of [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004), [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02). Fontsource supplies Barlow Condensed and Noto Sans TC. The [reference project](https://github.com/norio/tokyo-platform) informed exploration controls and reflection choices.
