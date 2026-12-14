@@ -1,0 +1,254 @@
+import * as T from "three";
+import { build, rand } from "./world";
+import { ambience } from "./sound";
+const menu = document.querySelector("main")!,
+  entry = document.querySelector("#enter span")!,
+  hint = document.querySelector("aside")!,
+  sound = document.querySelector("#sound")!;
+let audio: ReturnType<typeof ambience> | undefined,
+  muted = false,
+  active = false,
+  ready = false,
+  loading = false;
+sound.addEventListener("click", () => {
+  muted = !muted;
+  sound.setAttribute("aria-pressed", String(!muted));
+  document
+    .querySelector("#waves")!
+    .setAttribute(
+      "d",
+      muted ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8M19 5q7 7 0 14",
+    );
+});
+document
+  .querySelector("#full")!
+  .addEventListener("click", () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen(),
+  );
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(75, 1, 0.045, 110);
+camera.rotation.order = "YXZ";
+camera.position.set(-0.18, 1.59, 7.78);
+camera.rotation.x = 0.045;
+const keys = new Set<string>();
+let renderer: T.WebGLRenderer,
+  world: ReturnType<typeof build>,
+  clock = 0,
+  stride = 0,
+  last = 0,
+  scale = 1;
+const beam = new T.SpotLight(0xffefcf, 0, 15, 0.49, 0.72);
+beam.target.position.z = -4;
+beam.position.set(0.16, -0.19, 0);
+camera.add(beam, beam.target);
+scene.add(camera);
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(
+    Math.min(devicePixelRatio, 1.35, 1600 / innerWidth) * scale,
+  );
+  renderer.setSize(innerWidth, innerHeight);
+}
+function pause() {
+  if (!active) return;
+  active = false;
+  keys.clear();
+  menu.hidden = false;
+  hint.hidden = true;
+  entry.textContent = "Resume";
+  audio?.ctx.suspend();
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+document.addEventListener("pointerlockchange", () => {
+  if (!document.pointerLockElement) pause();
+});
+window.addEventListener("blur", pause);
+window.addEventListener("keydown", (e) => {
+  if (!active) return;
+  keys.add(e.code);
+  if (e.code === "Escape") pause();
+  if (e.code === "KeyF" && !e.repeat) beam.intensity = beam.intensity ? 0 : 29;
+});
+window.addEventListener("keyup", (e) => keys.delete(e.code));
+window.addEventListener("mousemove", (e) => {
+  if (!active || (!document.pointerLockElement && !e.buttons)) return;
+  camera.rotation.y -= e.movementX * 0.002;
+  camera.rotation.x = T.MathUtils.clamp(
+    camera.rotation.x - e.movementY * 0.002,
+    -1.51,
+    1.51,
+  );
+});
+const rain = new T.BufferAttribute(new Float32Array(6 * 1850), 3);
+const clouds: T.Sprite[] = [];
+function init() {
+  renderer = new T.WebGLRenderer({
+    antialias: false,
+    powerPreference: "high-performance",
+  });
+  document.body.append(renderer.domElement);
+  resize();
+  window.addEventListener("resize", resize);
+  scene.background = new T.Color(0x122830);
+  scene.fog = new T.FogExp2(0x143238, 0.047);
+  scene.add(new T.HemisphereLight(0xe2fbff, 0x8caead, 1.83));
+  world = build(scene);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", rain);
+  const lines = new T.LineSegments(
+    geo,
+    new T.LineBasicMaterial({
+      color: 0xc4f4ff,
+      opacity: 0.19,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  lines.frustumCulled = false;
+  scene.add(lines);
+  for (const p of world.vents)
+    for (let j = 0; j < 8; j++) {
+      const sprite = new T.Sprite(
+        new T.SpriteMaterial({
+          map: world.halo,
+          color: 0xffedcd,
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending,
+        }),
+      );
+      sprite.position.copy(p);
+      clouds.push(sprite);
+      scene.add(sprite);
+    }
+  ready = true;
+}
+function weather() {
+  const p = camera.position;
+  for (let i = 0; i < rain.count / 2; i++) {
+    const d = i < 90 ? world.drips[i % 6] : null;
+    const x = d
+      ? d.x + 0.012 * Math.sin(i)
+      : p.x + ((((Math.sin(i * 747) * 879 + p.x * -1) % 14) + 21) % 14) - 7;
+    const z = d
+      ? d.z
+      : p.z + ((((Math.cos(i * 54) * 452 - p.z) % 14) + 21) % 14) - 7;
+    const y = d
+      ? 2.4 - ((clock * 4 + i * 0.733) % 2.4)
+      : p.y + 7 - ((clock * 9 + i * 3.735) % 10);
+    const hidden =
+      !d &&
+      Math.abs(x) > 1.5 &&
+      Math.abs(x) < 9.5 &&
+      y < 15 &&
+      Math.abs(z - Math.round(z / 12) * 12) < 4.5;
+    rain.setXYZ(i * 2, x, y, z);
+    rain.setXYZ(i * 2 + 1, x, hidden ? y : y - (d ? 0.055 : 0.16), z);
+  }
+  rain.needsUpdate = true;
+  clouds.forEach((s, i) => {
+    const t = (clock * 0.68 + i * 0.125) % 1;
+    s.position.copy(world.vents[Math.floor(i / 8)]);
+    s.position.y += t * 1.13;
+    s.position.x += Math.sin(3 * t + i) * t * 0.24;
+    s.scale.setScalar(0.23 + t * 0.98);
+    s.material.opacity = 0.19 * (1 - t);
+  });
+  world.mat.uniforms.time.value = clock;
+}
+export const pos = camera.position;
+export let height = 0;
+export function move(x: number, z: number) {
+  if (Math.abs(z) > 18.21 || Math.abs(x) > 11.29) return;
+  const stairs = x >= 9.83 && z <= 16;
+  const roof = height > 14.7 && x < 9.83;
+  if (roof) {
+    if (x < 1.9 || Math.abs(z) > 16.1 || (x > 9.12 && z > -12.4)) return;
+    if ([-12, -5, 4, 12].some((q) => Math.hypot(x - 4, z - q) < 1.63)) return;
+  } else {
+    if (stairs && z < -16.15) return;
+    if (
+      world.blocks.some(
+        ([l, r, a, b]) =>
+          x > l - 0.24 && x < r + 0.24 && z > a - 0.24 && z < b + 0.24,
+      )
+    )
+      return;
+  }
+  const level = roof ? 15 : stairs ? Math.min(15, ((16 - z) * 15) / 28) : 0;
+  if (Math.abs(level - height) > 0.15) return;
+  height = level;
+  pos.x = x;
+  pos.z = z;
+}
+const axis = (a: string, b: string) =>
+  Number(keys.has(a)) - Number(keys.has(b));
+const forward = new T.Vector3();
+function frame(now: number) {
+  if (!active) return;
+  const dt = Math.min(0.07, (now - last) / 1000);
+  last = now;
+  clock += dt;
+  const travel = new T.Vector3(axis("KeyD", "KeyA"), 0, axis("KeyS", "KeyW"))
+    .normalize()
+    .applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
+    .multiplyScalar(
+      dt * (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 4.45 : 2.18),
+    );
+  const { x, z } = pos;
+  for (let j = 0; j < 4; j++) {
+    move(pos.x + travel.x / 4, pos.z);
+    move(pos.x, pos.z + travel.z / 4);
+  }
+  const prev = Math.floor(stride);
+  stride += Math.hypot(pos.x - x, pos.z - z) / 0.83;
+  pos.y = height + 1.59 + 0.024 * Math.sin(stride * 6.28);
+  world.ground.visible = height < 6;
+  scene.fog!.color.setHex(height > 10 ? 0x122830 : 0x143238);
+  (scene.fog as T.FogExp2).density = 0.047 - height * 0.0019;
+  audio?.update(
+    pos,
+    camera.getWorldDirection(forward),
+    prev !== Math.floor(stride),
+  );
+  weather();
+  renderer.render(scene, camera);
+  if (clock > 1 && dt > 0.046 && scale > 0.65) {
+    scale -= 0.125;
+    resize();
+  }
+  requestAnimationFrame(frame);
+}
+const fonts = document.fonts.load(
+  '700 44px "Noto Sans TC"',
+  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台",
+);
+document.querySelector("#enter")!.addEventListener("click", async () => {
+  if (loading) return;
+  loading = true;
+  entry.textContent = "Loading…";
+  try {
+    audio ??= ambience();
+    if (!muted) audio.ctx.resume();
+    document.body.requestPointerLock?.()?.catch(() => {});
+    await fonts;
+    if (!ready) init();
+    active = true;
+    menu.hidden = true;
+    hint.hidden = false;
+    hint.textContent = document.pointerLockElement
+      ? "Esc to pause"
+      : "Drag to look  /  Esc to pause";
+    setTimeout(() => (hint.hidden = true), 3600);
+    last = performance.now();
+    requestAnimationFrame(frame);
+  } catch (err) {
+    entry.textContent = "Retry";
+    console.error(err);
+  } finally {
+    loading = false;
+  }
+});

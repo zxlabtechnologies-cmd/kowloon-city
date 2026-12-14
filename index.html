@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kowloon 1989</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <button id="sound" aria-label="Toggle sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+          </svg>
+        </button>
+        <button id="full" aria-label="Toggle fullscreen">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+          </svg>
+        </button>
+      </header>
+      <section>
+        <div class="zh">九龍城寨</div>
+        <h1>KOWLOON<br /><span>1989</span></h1>
+        <p>Hong Kong &nbsp; / &nbsp; September 1989</p>
+        <button id="enter">
+          <span>Enter city</span
+          ><svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7" /></svg>
+        </button>
+      </section>
+      <footer>
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div>
+        <div>
+          <svg viewBox="0 0 20 26">
+            <rect x="2" y="2" width="16" height="22" rx="8" />
+            <path d="M10 6v5" /></svg
+          >Look
+        </div>
+        <div><kbd>Shift</kbd>Run</div>
+        <div><kbd>F</kbd>Flashlight</div>
+      </footer>
+    </main>
+    <aside hidden>Press Esc to pause</aside>
+    <svg width="0" height="0">
+      <filter id="ink" color-interpolation-filters="sRGB">
+        <feTurbulence baseFrequency=".46" numOctaves="3" result="n" />
+        <feColorMatrix
+          in="n"
+          values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -0.63"
+        />
+        <feComposite in="SourceGraphic" operator="in" />
+      </filter>
+    </svg>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
