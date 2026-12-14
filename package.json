@@ -1,0 +1,35 @@
+{
+  "name": "kowloon-city",
+  "version": "1.0.0",
+  "description": "this is remake of kowloon city",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zxlabtechnologies-cmd/kowloon-city.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/zxlabtechnologies-cmd/kowloon-city/issues"
+  },
+  "homepage": "https://github.com/zxlabtechnologies-cmd/kowloon-city#readme",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/noto-sans-tc": "^5.3.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}
