@@ -1,3 +1,4 @@
+import { stairHeight, upperFloor } from "./route";
 import * as T from "three";
 import { vapour } from "./atmosphere";
 import { optics } from "./optics";
@@ -145,12 +146,15 @@ function weather() {
     const y = d
       ? 2.4 - ((clock * 4 + i * 0.733) % 2.4)
       : p.y + 7 - ((clock * 9 + i * 3.735) % 10);
-    const hidden =
-      !d &&
+    const inBuilding =
       Math.abs(x) > 1.5 &&
       Math.abs(x) < 9.5 &&
       y < 15 &&
       Math.abs(z - Math.round(z / 12) * 12) < 4.5;
+    const underDeck = Math.abs(z + 6) < 1 && y < 11.9;
+    const underRoofLink =
+      x > 1.5 && x < 9.5 && Math.abs(Math.abs(z) - 6) < 1.5 && y < 15;
+    const hidden = !d && (inBuilding || underDeck || underRoofLink);
     rain.setXYZ(i * 2, x, y, z);
     rain.setXYZ(
       i * 2 + 1,
@@ -160,6 +164,7 @@ function weather() {
     );
   }
   rain.needsUpdate = true;
+  world.fan.rotation.y = clock * 3.24;
   steam.value = clock;
   world.mat.uniforms.time.value = clock;
 }
@@ -167,14 +172,23 @@ export const pos = camera.position;
 export let height = 0;
 export function move(x: number, z: number) {
   if (Math.abs(z) > 18.21 || Math.abs(x) > 11.29) return;
-  const stairs = x >= 9.83 && z <= 16;
-  if (stairs && z > -12.4 && x < 10.05) return;
-  const roof = height > 14.7 && x < 9.83;
-  if (roof) {
+  let level = 0;
+  const landing = z >= -6.75 && z <= -5.25;
+  if (x >= 9.83 && z <= 16) {
+    if (z < -16.15 || (x < 10.05 && z > -12.4 && !landing)) return;
+    level = stairHeight(z);
+  } else if (height > 14.7 && x < 9.83) {
     if (x < 1.9 || Math.abs(z) > 16.1 || (x > 9.12 && z > -12.4)) return;
     if ([-12, -5, 4, 12].some((q) => Math.hypot(x - 4, z - q) < 1.63)) return;
+    level = 15;
+  } else if (x <= -10.64 && z <= 16 && (z >= -5 || height > 11.8)) {
+    if (z < -6.75) return;
+    level = stairHeight(z);
+  } else if (height > 11.8 && height < 12.2) {
+    if (!upperFloor(x, z)) return;
+    level = 12;
   } else {
-    if (stairs && z < -16.15) return;
+    if (x < -10.22 && z >= -5 && z < 16) return;
     if (
       world.blocks.some(
         ([l, r, a, b]) =>
@@ -183,7 +197,6 @@ export function move(x: number, z: number) {
     )
       return;
   }
-  const level = roof ? 15 : stairs ? Math.min(15, ((16 - z) * 15) / 28) : 0;
   if (Math.abs(level - height) > 0.15) return;
   height = level;
   pos.x = x;
@@ -249,7 +262,7 @@ function frame(now: number) {
 }
 const fonts = document.fonts.load(
   '700 44px "Noto Sans TC"',
-  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶新華入口洗衣冰室店士多裁縫電器",
+  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶新華入口洗衣冰室店士多裁縫電器雀館下樓南記麻將茶水出口西梯",
 );
 document.querySelector("#enter")!.addEventListener("click", async () => {
   if (loading) return;

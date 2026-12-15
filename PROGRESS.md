@@ -41,3 +41,14 @@ Use npm ci and npm run dev -- --port 5173. For the browser checks, install Playw
 ## Assets
 
 The generated storefront and furnishing atlases and sky panorama are mapped onto geometry. The generated title artwork is separate from the interactive WebGL world. Surface maps are CC0 from Poly Haven, using the 1K diffuse and OpenGL normal variants of [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004), [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02). Fontsource supplies Barlow Condensed and Noto Sans TC. The [reference project](https://github.com/norio/tokyo-platform) informed exploration controls and reflection choices.
+
+## Fourth-floor loop · 15 December 2026
+
+Climb the west stair marked 西梯 or the east stair marked 天台. The stairs meet at a footbridge 12 metres above the street. Follow the red 麻將 sign to the lanterns and enter the parlour. The east stair continues to the roof.
+
+- Added walkable landings, a second staircase, an upper room, mailboxes, fluorescent fixtures, signs and railings. Kept the ground route open beside the west stair.
+- Furnished the parlour with two tables of tiles, stools, pendant lamps, a tea counter, a September 1989 calendar and a rotating fan with positional audio. The tables are scenery.
+- Fixed rain under the bridge, a clipped sign and a blocked cross lane. Verified the build and Chromium route tests through both street loops, the parlour, both stairs and the roof. The JavaScript bundle is now 615 kB minified and 161 kB gzipped.
+- Future refinements include more varied room layouts and hardware GPU profiling.
+
+[Bridge](docs/views/bridge.jpg) · [Mahjong parlour](docs/views/mahjong.jpg)

@@ -31,6 +31,7 @@ export function ambience() {
       osc.start();
     }
   }
+  hum(-5.5, 14.5, -11.8, 76, 0.033);
   hum(4, 16, -5, 68, 0.066);
   hum(-5, 1, 3.5, 100, 0.023);
   hum(0, 3.25, 3, 50, 0.039);
@@ -88,14 +89,14 @@ export function ambience() {
       ctx.listener.setPosition(p.x, p.y, p.z);
       ctx.listener.setOrientation(f.x, f.y, f.z, 0, 1, 0);
       const inside =
-        p.y < 4 &&
+        (p.y < 4 || (p.y > 12 && p.y < 15 && p.x < 0 && p.z < -7.5)) &&
         Math.abs(p.x) > 1.6 &&
         Math.abs(p.x) < 9.5 &&
         Math.abs(p.z - Math.round(p.z / 12) * 12) < 4.5;
       if (ctx.state === "running" && ctx.currentTime > dripAt)
         drop(ctx.currentTime);
       wind.gain.setTargetAtTime(
-        Math.max(0, p.y - 10) *
+        (inside ? 0 : Math.max(0, p.y - 10)) *
           (0.06 + 0.023 * Math.sin(0.7 * ctx.currentTime)),
         ctx.currentTime,
         0.3,

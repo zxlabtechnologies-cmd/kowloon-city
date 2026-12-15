@@ -1,3 +1,4 @@
+import { stairHeight, tables } from "./route";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -329,9 +330,10 @@ export function build(scene: T.Scene) {
     color: number,
     side = 0,
     scale = 0.58,
+    horizontal = Boolean(side),
   ) {
-    const w = side ? value.length * 128 : 128,
-      h = side ? 128 : value.length * 128;
+    const w = horizontal ? value.length * 128 : 128,
+      h = horizontal ? 128 : value.length * 128;
     const map = canvas(w, h, (a) => {
       a.fillStyle = "#210e0b";
       a.fillRect(0, 0, w, h);
@@ -345,9 +347,17 @@ export function build(scene: T.Scene) {
       a.textBaseline = "middle";
       Array.from(value).forEach((v, i) => {
         for (let k = 0; k < 4; k++)
-          a.strokeText(v, 64 + (side ? 128 * i : 0), 60 + (side ? 0 : 128 * i));
+          a.strokeText(
+            v,
+            64 + (horizontal ? 128 * i : 0),
+            60 + (horizontal ? 0 : 128 * i),
+          );
         a.fillStyle = "#fff0bc";
-        a.fillText(v, 64 + (side ? 128 * i : 0), 60 + (side ? 0 : 128 * i));
+        a.fillText(
+          v,
+          64 + (horizontal ? 128 * i : 0),
+          60 + (horizontal ? 0 : 128 * i),
+        );
       });
     });
     const width = (w * scale) / 128,
@@ -416,7 +426,7 @@ export function build(scene: T.Scene) {
     for (let i = -1; i <= 1; i++)
       box(x - s * 0.12, y + i * 0.79, z, 0.1, 0.065, 2.4, black);
     box(x - s * 0.18, y - 0.88, z, 0.5, 0.12, 2.6, 0xccccbb, plaster);
-    const pathLevel = x > 9 ? Math.max(0, ((16 - z) * 15) / 28) : 0;
+    const pathLevel = x > 9 ? stairHeight(z) : 0;
     if (rand() < 0.68 && (y > pathLevel + 3 || y < pathLevel - 0.5)) {
       box(x - s * 0.35, y - 0.49, z + 0.65, 0.57, 0.6, 0.86, 0xaba598);
       for (let j = -4; j <= 4; j++)
@@ -517,12 +527,12 @@ export function build(scene: T.Scene) {
   ])
     plant(x, z, h);
   for (const [x, z] of [
-    [-10.93, 4.1],
+    [-10.91, -10.6],
     [-1.26, -15.88],
     [1.02, -2.5],
     [-10.44, -14],
     [-1.15, 9.9],
-    [-10.91, 11.6],
+    [-7.72, 15.72],
   ])
     refuse(x, z);
   for (let j = 0; j < 104; j++) {
@@ -543,12 +553,21 @@ export function build(scene: T.Scene) {
     for (const z of [-12, 0, 12]) {
       const x = s * 5.5,
         H = s === 1 ? 15 : 18 + 3 * Math.floor(rand() * 3);
-      box(x, (H + 3) / 2, z, 8, H - 3, 9, 0xd0cdc0, stone);
+      if (s === -1 && z === -12) {
+        box(x, 7.5, z, 8, 9, 9, 0xd0cdc0, stone);
+        box(x, (H + 15) / 2, z, 8, H - 15, 9, 0xd0cdc0, stone);
+        for (const X of [-9.39, -1.61])
+          box(X, 13.5, z, 0.22, 3, 9, 0xc5bdae, plaster);
+        box(x, 13.5, -16.38, 8, 3, 0.24, 0x938c76, stone);
+        for (const X of [-8, -3])
+          box(X, 13.5, -7.62, 3, 3, 0.24, 0xa99f91, plaster);
+      } else box(x, (H + 3) / 2, z, 8, H - 3, 9, 0xd0cdc0, stone);
       box(x, 0.045, z, 8, 0.09, 9, 0xb3afa7, plaster);
       for (const e of [-1, 1]) {
         box(x, 1.5, z + e * 4.4, 8, 3, 0.2, 0xbbbba4, plaster, true);
         for (let i = 4; i < H; i += 3)
-          box(x, i, z + e * 4.56, 8, 0.14, 0.22, 0x76726c, stone);
+          if (i !== 13 || s !== -1 || z !== -12 || e !== 1)
+            box(x, i, z + e * 4.56, 8, 0.14, 0.22, 0x76726c, stone);
       }
       box(s * 9.37, 1.5, z, 0.25, 3, 9, 0xbbbbb1, stone, true);
       for (const f of [1.5, 9.5]) {
@@ -1099,7 +1118,9 @@ export function build(scene: T.Scene) {
       const H = s === 1 ? 14.4 : 21;
       box(11.89 * s, H / 2, j, 0.4, H, 4, 0x9c9a89, stone, true);
       pipe(s * 11.58, j, H);
-      for (let i = 1; i < H - 1; i += 3) windowBay(11.65 * s, i + 0.6, j, s);
+      for (let i = 1; i < H - 1; i += 3)
+        if (s > 0 || j < -7 || i > stairHeight(j) + 2.6)
+          windowBay(11.65 * s, i + 0.6, j, s);
       if (j % 8 === -1 || j % 8 === 7) lamp(s * 10.6, 2.4, j, teal, 4);
     }
   }
@@ -1137,19 +1158,26 @@ export function build(scene: T.Scene) {
   }
   sign(9.88, 2.51, 16.55, "天台", amber, 0, 0.42);
   sign(5.54, 2.56, 16.78, "天台入口", teal, -1, 0.33);
-  // The rail rises with the 84 treads.
-  cyl(
-    9.82,
-    8.64,
-    2,
-    0.043,
-    Math.hypot(15, 28),
-    0x8a7150,
-    rust,
-    Math.atan2(-28, 15),
-  );
-  for (let i = 0; i < 84; i += 4)
-    cyl(9.82, 1.14 + (15 * i) / 84 - 0.51, 16 - i / 3, 0.026, 1.05, 0x918977);
+  // Separate runs leave a level landing across both stairways.
+  for (const [x, start, end] of [
+    [9.82, 16, -5],
+    [9.82, -7, -12],
+    [-10.43, 16, -5],
+  ]) {
+    const dy = stairHeight(end) - stairHeight(start);
+    cyl(
+      x,
+      1.06 + stairHeight(start) + dy / 2,
+      (start + end) / 2,
+      0.044,
+      Math.hypot(dy, start - end),
+      0xbd915f,
+      rust,
+      Math.atan2(end - start, dy),
+    );
+    for (let i = start; i >= end; i--)
+      cyl(x, stairHeight(i) + 0.52, i, 0.027, 1.1, 0x927c61);
+  }
   for (const [x, z] of [
     [-9.64, -12],
     [-9.64, 0],
@@ -1217,10 +1245,19 @@ export function build(scene: T.Scene) {
     }
   }
   for (let i = 0; i < 84; i++) {
-    const y = ((i + 1) * 15) / 84,
-      z = 16 - (i + 0.5) / 3;
-    box(10.57, y - 0.11, z, 2.14, 0.22, 0.34, 0xbbbbaa, stone);
-    box(9.55, y + 0.43, z, 0.12, 1.3, 0.34, 0x636762, plaster);
+    const step = i < 66 ? 21 / 66 : 5 / 18;
+    const z = i < 66 ? 16 - (i + 0.5) * step : -7 - (i - 66 + 0.5) * step;
+    const y = stairHeight(z - step / 2);
+    box(10.57, y - 0.105, z, 2.14, 0.21, step + 0.006, 0xbab4a7, stone);
+    box(9.55, y + 0.43, z, 0.12, 1.3, step + 0.005, 0x636762, plaster);
+    if (i < 66) {
+      box(-11.02, y - 0.11, z, 1.24, 0.22, step + 0.005, 0x847c72, plaster);
+      box(-11.02, y + 0.007, z + step * 0.44, 1.22, 0.015, 0.036, 0xba923a);
+      if (i % 12 === 0) {
+        box(-11.47, y + 1.92, z, 0.18, 0.42, 0.17, 0xa5fffa, lit);
+        lamp(-11.28, y + 1.94, z, teal, 3);
+      }
+    }
     if (i % 14 === 0) {
       lamp(11.25, y + 2, z, amber, 4);
       box(11.47, y + 2.02, z, 0.2, 0.47, 0.23, black);
@@ -1229,6 +1266,286 @@ export function build(scene: T.Scene) {
         cyl(11.32, y + 2 + 0.18 * k, z, 0.088, 0.062, black);
     }
   }
+  const fan = new T.Group();
+  fan.position.set(-5.5, 14.53, -11.8);
+  scene.add(fan);
+  function upperPassage() {
+    cyl(-5.5, 14.8, -11.8, 0.026, 0.48, 0xe2d7c1);
+    cyl(-5.5, 14.52, -11.8, 0.156, 0.18, 0xa49980);
+    cyl(-5.5, 14.416, -11.8, 0.11, 0.05, 0x4c4434);
+    const blade = new RoundedBoxGeometry(0.89, 0.032, 0.17, 1, 0.015);
+    blade.rotateX(0.14);
+    blade.translate(0.517, 0, 0);
+    const enamel = new T.MeshPhongMaterial({ color: 0x978f79 });
+    for (let j = 0; j < 3; j++) {
+      const mesh = new T.Mesh(blade, enamel);
+      mesh.rotation.y = (j * 2 * pi) / 3;
+      fan.add(mesh);
+    }
+    const calendar = canvas(448, 470, (a) => {
+      a.fillStyle = "#e5d5ab";
+      a.fillRect(0, 0, 448, 470);
+      a.fillStyle = "#9f2615";
+      a.fillRect(0, 0, 448, 97);
+      a.fillStyle = "#fff4cd";
+      a.font = "bold 53px serif";
+      a.textAlign = "center";
+      a.fillText("1989  /  09", 224, 66);
+      a.font = "bold 35px serif";
+      for (let day = 1; day <= 30; day++) {
+        const k = day + 4;
+        a.fillStyle = k % 7 === 0 ? "#af1c11" : "#302317";
+        a.fillText(
+          String(day),
+          38 + (k % 7) * 62,
+          158 + Math.floor(k / 7) * 69,
+        );
+      }
+    });
+    const paper = new T.Mesh(
+      new T.PlaneGeometry(0.79, 0.83),
+      new T.MeshPhongMaterial({ map: calendar }),
+    );
+    paper.position.set(-5.5, 13.61, -16.219);
+    scene.add(paper);
+    box(-5.5, 14.04, -16.21, 0.84, 0.036, 0.035, black);
+    lamp(-5.5, 14.22, -15.69, amber, 1.65, 0.43);
+
+    // Box numbers and folded envelopes on the wall beside the east stair.
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 3; j++) {
+        const x = 4.63 + 0.37 * i,
+          y = 13.17 + 0.31 * j;
+        box(x, y, -4.67, 0.35, 0.29, 0.31, 0x7a694c, rust);
+        box(x, y + 0.063, -4.832, 0.276, 0.042, 0.014, black);
+        box(x - 0.04, y - 0.051, -4.832, 0.146, 0.05, 0.012, 0xdfd2a6);
+        if ((i + 3 * j) % 4 === 0)
+          box(
+            x,
+            y + 0.037,
+            -4.88,
+            0.242,
+            0.008,
+            0.132,
+            0xcaa878,
+            plain,
+            false,
+            -0.37,
+          );
+        cyl(
+          x + 0.104,
+          y - 0.054,
+          -4.851,
+          0.021,
+          0.041,
+          0xe5cb83,
+          plain,
+          pi / 2,
+        );
+      }
+    facade(7, 7.7, -7.481, 0, 2.85, 2.24, 13.52);
+    facade(2, 3.04, -7.481, 0, 3, 2.86, 13.49);
+    facade(1, 2.9, -4.52, pi, 2.68, 2.87, 13.46);
+    sign(4.69, 13.62, -7.21, "麻將", red, 1, 0.41, false);
+    for (const y of [13.31, 13.93])
+      box(4.69, y, -7.32, 0.048, 0.042, 0.41, black);
+    sign(8.36, 13.52, -4.76, "下樓", amber, 1, 0.36, false);
+    for (const z of [-7.28, -4.72])
+      for (let j = 0; j < 3; j++)
+        cyl(5.51, 14.12 + j * 0.124, z, 0.045, 7.98, 0x8b7253, rust, 0, pi / 2);
+    for (const x of [-7.95, -3.11]) {
+      cyl(x, 14.41, -7.07, 0.014, 0.92, black);
+      put(
+        new T.SphereGeometry(0.21, 16, 12).scale(1, 1.4, 1),
+        lit,
+        0xff3012,
+        x,
+        13.86,
+        -7.07,
+      );
+      for (let j = -4; j <= 4; j++)
+        cyl(
+          x,
+          13.86 + j * 0.06,
+          -7.07,
+          0.213 * Math.sqrt(1 - (j * j) / 25),
+          0.012,
+          0x8e1c08,
+          lit,
+        );
+      cyl(x, 13.49, -7.07, 0.037, 0.21, 0xba2111);
+      lamp(x, 13.86, -6.84, red, 3, 1.7);
+    }
+
+    box(0, 11.89, -6, 23.28, 0.22, 2, 0x9f907a, stone);
+    for (let i = -22; i <= 22; i++) {
+      box(
+        i * 0.5,
+        12.013,
+        -6,
+        0.486,
+        0.026,
+        1.99,
+        i % 3 ? 0x84654b : 0x927b62,
+        rust,
+      );
+      for (const e of [-1, 1])
+        cyl(i * 0.5, 12.03, -6 + e * 0.79, 0.029, 0.018, black);
+    }
+    for (const z of [-7, -5]) {
+      box(0, 11.73, z, 23.22, 0.24, 0.13, 0x8a6a47, rust);
+      for (let x = -11; x <= 9; x++) {
+        if ((z === -7 && (x === -6 || x === -5)) || (z === -5 && x < -10))
+          continue;
+        cyl(x, 12.55, z, 0.033, 1.14, 0x827661, rust);
+      }
+      const spans =
+        z === -5
+          ? [[-10.43, 9.72]]
+          : [
+              [-11.6, -6.5],
+              [-4.5, 9.72],
+            ];
+      for (const [a, b] of spans)
+        for (let i = 0; i < 4; i++)
+          cyl(
+            (a + b) / 2,
+            12.21 + i * 0.3,
+            z,
+            i === 3 ? 0.048 : 0.016,
+            b - a,
+            0x9a8568,
+            rust,
+            0,
+            pi / 2,
+          );
+    }
+    for (const x of [-8.9, -3.4, 3.4, 8.9]) {
+      for (const z of [-7, -5]) cyl(x, 13.37, z, 0.044, 2.8, 0x958570, rust);
+      cyl(x, 14.74, -6, 0.044, 2.15, 0xa79277, rust, pi / 2);
+      box(x, 14.62, -6, 0.15, 0.11, 1.38, black);
+      box(x, 14.54, -6, 0.105, 0.06, 1.26, 0xcafffa, lit);
+      lamp(x, 14.35, -6, teal, 5, 2.2);
+      if (x < 8)
+        for (let j = 0; j < 3; j++)
+          cable(
+            x,
+            14.78,
+            -5.1 + j * 0.1,
+            x === -8.9 ? -3.4 : x === -3.4 ? 3.4 : 8.9,
+            14.78,
+            -5.1 + j * 0.1,
+            0.27 + rand() * 0.38,
+          );
+    }
+    sign(-10.95, 2.51, 16.39, "西梯", teal, 0, 0.39);
+    sign(-8.92, 13.42, -6.8, "雀館", red, 0, 0.45);
+    sign(-5.5, 14.5, -7.36, "南記麻將", amber, 0, 0.19);
+    for (const x of [-6.53, -4.47]) {
+      box(x, 13.33, -7.42, 0.13, 2.68, 0.3, 0x66331a);
+      for (let i = 0; i < 5; i++)
+        cyl(
+          x + (x < -5.5 ? -1 : 1) * i * 0.066,
+          13.32,
+          -7.38,
+          0.021,
+          2.67,
+          0x675e4e,
+        );
+    }
+    box(-5.5, 14.83, -7.53, 2.06, 0.34, 0.26, 0x48231a);
+    for (const x of [-7.97, -3.03])
+      facade(x < -5 ? 2 : 7, x, -7.487, 0, 2.91, 2.94, 13.5);
+    for (const x of [-8, -5.5, -3])
+      facade(x === -8 ? 3 : x === -5.5 ? 2 : 1, x, -16.24, 0, 2.49, 2.94, 13.5);
+    for (const e of [-1, 1])
+      for (const z of [-9.25, -12, -14.75]) {
+        facade(
+          z === -12 ? 2 : 7,
+          -5.5 + e * 3.762,
+          z,
+          (-e * pi) / 2,
+          2.74,
+          2.24,
+          13.69,
+        );
+        box(-5.5 + e * 3.72, 12.35, z, 0.1, 0.68, 2.75, 0x6b4536);
+      }
+    for (const z of [-9.85, -14.14]) {
+      const floor = new T.PlaneGeometry(7.64, 4.29, 18, 12);
+      const uv = floor.attributes.uv;
+      for (let i = 0; i < uv.count; i++)
+        uv.setXY(i, 0.01 + 0.48 * uv.getX(i), 0.01 + 0.48 * uv.getY(i));
+      put(floor, furniture, 0xc7af94, -5.5, 12.025, z, -pi / 2);
+    }
+    box(-7.72, 12.49, -15.9, 2.87, 0.89, 0.54, 0x735033);
+    box(-7.72, 12.97, -15.9, 2.94, 0.08, 0.63, 0xc8ae88);
+    for (let j = 0; j < 8; j++)
+      cyl(
+        -8.82 + j * 0.31,
+        13.13,
+        -15.85,
+        0.079,
+        0.24,
+        j % 3 ? 0xc6b996 : 0xa42318,
+      );
+    lamp(-7.6, 14.32, -15.53, amber, 4);
+    for (const [x, z] of tables) {
+      shadow(x, 12.026, z, 3.2, 3.2);
+      box(x, 12.82, z, 1.32, 0.12, 1.32, 0x552e18);
+      box(x, 12.89, z, 1.23, 0.025, 1.23, 0x1c694a);
+      for (const e of [-1, 1])
+        for (const d of [-1, 1])
+          box(x + e * 0.54, 12.42, z + d * 0.54, 0.083, 0.81, 0.083, 0x754429);
+      for (let j = 0; j < 4; j++) {
+        const a = (j * pi) / 2,
+          dx = Math.cos(a),
+          dz = Math.sin(a);
+        const X = x + 1.025 * dx,
+          Z = z + 1.025 * dz;
+        cyl(X, 12.49, Z, 0.252, 0.083, 0x942814);
+        for (const e of [-1, 1])
+          for (const d of [-1, 1])
+            cyl(X + e * 0.13, 12.26, Z + d * 0.13, 0.026, 0.46, 0x927e52);
+        for (let k = 0; k < 13; k++) {
+          const u = x + dx * 0.47 + dz * (k - 6) * 0.058,
+            v = z + dz * 0.47 - dx * (k - 6) * 0.058;
+          box(u, 12.945, v, 0.05, 0.08, 0.05, 0xffecc0);
+          box(u, 12.99, v, 0.05, 0.014, 0.05, 0x234e36);
+          cyl(
+            u,
+            12.95,
+            v,
+            0.01,
+            0.055,
+            k % 3 ? 0xc4160f : 0x253d73,
+            plain,
+            (dz * pi) / 2,
+            (dx * pi) / 2,
+          );
+        }
+      }
+      for (let i = 0; i < 12; i++) {
+        const X = x + ((i % 4) - 1.5) * 0.092,
+          Z = z + (Math.floor(i / 4) - 1) * 0.111;
+        box(X, 12.924, Z, 0.061, 0.04, 0.086, 0xffe3a9);
+        for (let j = 0; j <= i % 3; j++)
+          cyl(
+            X,
+            12.946,
+            Z - 0.021 + j * 0.021,
+            0.009,
+            0.005,
+            i % 2 ? 0xaa1915 : 0x173916,
+          );
+      }
+      cyl(x, 14.54, z, 0.012, 0.94, black);
+      cyl(x, 14.04, z, 0.105, 0.255, 0x234a35, plain, 0, 0, 0.41);
+      cyl(x, 13.91, z, 0.39, 0.022, 0xffe6a5, lit);
+      lamp(x, 13.79, z, amber, 4.2, 1.44);
+    }
+  }
+  upperPassage();
   box(10.58, 14.9, -14.25, 2.18, 0.2, 4.5, 0xbbbbaa, stone);
   for (const z of [-6, 6]) box(5.5, 14.87, z, 8, 0.26, 3, 0x999997, stone);
   for (const z of [-16.5, 16.5])
@@ -1522,5 +1839,5 @@ gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.137+col)+ring*.042,
   const tube = new T.PointLight(teal, 4, 6);
   tube.position.set(-0.35, 2.65, 6.15);
   scene.add(tube);
-  return { blocks, vents, drips, mat, halo, ground, loaded, visibility };
+  return { fan, blocks, vents, drips, mat, halo, ground, loaded, visibility };
 }
