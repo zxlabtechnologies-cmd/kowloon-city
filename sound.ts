@@ -41,6 +41,22 @@ export function ambience() {
     sourceAt(-0.6, 0.1, 10),
     sourceAt(-0.6, 0.1, -14),
   ];
+  const tileTable = sourceAt(-7.46, 12.94, -11);
+  let tileAt = 0;
+  function tileClick(t: number) {
+    const src = ctx.createBufferSource(),
+      res = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    src.buffer = noise;
+    res.type = "bandpass";
+    res.Q.value = 3;
+    res.frequency.value = 2000 + Math.random() * 950;
+    gain.gain.setValueAtTime(0.44, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.053);
+    src.connect(res).connect(gain).connect(tileTable);
+    src.start(t, Math.random());
+    src.stop(t + 0.071);
+  }
   let dripAt = 0;
   function drop(now: number) {
     const osc = ctx.createOscillator(),
@@ -85,6 +101,21 @@ export function ambience() {
 
   return {
     ctx,
+    clink(x: number, z: number, high: boolean) {
+      const pan = sourceAt(x, 1.18, z);
+      for (const partial of [1, 1.52, 2.68]) {
+        const osc = ctx.createOscillator(),
+          gain = ctx.createGain(),
+          t = ctx.currentTime;
+        osc.frequency.value = (high ? 995 : 614) * partial;
+        gain.gain.setValueAtTime(0.064 / partial, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.48 / partial);
+        osc.connect(gain).connect(pan);
+        osc.start(t);
+        osc.stop(t + 0.51);
+        if (partial === 1) osc.onended = () => pan.disconnect();
+      }
+    },
     update(p: Vector3, f: Vector3, walk: boolean) {
       ctx.listener.setPosition(p.x, p.y, p.z);
       ctx.listener.setOrientation(f.x, f.y, f.z, 0, 1, 0);
@@ -95,6 +126,11 @@ export function ambience() {
         Math.abs(p.z - Math.round(p.z / 12) * 12) < 4.5;
       if (ctx.state === "running" && ctx.currentTime > dripAt)
         drop(ctx.currentTime);
+      if (p.y > 10 && ctx.state === "running" && ctx.currentTime > tileAt) {
+        tileClick(ctx.currentTime);
+        if (Math.random() > 0.35) tileClick(ctx.currentTime + 0.077);
+        tileAt = ctx.currentTime + 1 + Math.random() * 2.4;
+      }
       wind.gain.setTargetAtTime(
         (inside ? 0 : Math.max(0, p.y - 10)) *
           (0.06 + 0.023 * Math.sin(0.7 * ctx.currentTime)),

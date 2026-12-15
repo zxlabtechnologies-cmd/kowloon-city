@@ -25,6 +25,8 @@ export function build(scene: T.Scene) {
     manager.onLoad = () => resolve();
   });
   const loader = new T.TextureLoader(manager);
+  const faces = loader.load("/residents.png");
+  faces.colorSpace = T.SRGBColorSpace;
   function texture(file: string, normal = false) {
     const map = loader.load("/" + file + ".jpg");
     map.anisotropy = 4;
@@ -679,13 +681,74 @@ export function build(scene: T.Scene) {
         box(s * 2, 0.52, z + 0.5, 1, 1, 3.65, 0xa4a5a1, plaster, true);
         box(s * 2, 1.05, z + 0.5, 1.09, 0.08, 3.75, 0xcdc6ad);
         for (let j = 0; j < 3; j++) {
+          if (s < 0 && j < 2) {
+            // Tea boiler, brass tap, pressure dial and tins of evaporated milk.
+            const X = -1.95,
+              Z = z - 0.78;
+            if (j === 0) {
+              cyl(X, 1.419, Z, 0.235, 0.65, 0x898581, steel);
+              for (const h of [1.12, 1.69, 1.743])
+                cyl(X, h, Z, 0.249, 0.036, black);
+              cyl(X, 1.794, Z, 0.06, 0.09, 0xb5a58d, steel, 0, 0, 0.257);
+              cyl(X, 1.862, Z, 0.057, 0.065, black);
+              cyl(
+                X + 0.262,
+                1.333,
+                Z,
+                0.023,
+                0.174,
+                0xad8857,
+                plain,
+                0,
+                pi / 2,
+              );
+              cyl(X + 0.338, 1.302, Z, 0.025, 0.104, 0xbf8f56);
+              box(X + 0.321, 1.377, Z, 0.048, 0.04, 0.126, 0xad2211);
+              cyl(X + 0.228, 1.572, Z, 0.075, 0.061, black, plain, 0, pi / 2);
+              cyl(
+                X + 0.262,
+                1.572,
+                Z,
+                0.061,
+                0.012,
+                0xf2debf,
+                plain,
+                0,
+                pi / 2,
+              );
+              box(
+                X + 0.271,
+                1.585,
+                Z - 0.012,
+                0.007,
+                0.052,
+                0.006,
+                black,
+                plain,
+                false,
+                0.64,
+              );
+              vents.push(new V(X, 1.83, Z));
+            } else
+              for (let k = 0; k < 3; k++) {
+                const x = -1.74 - 0.17 * k;
+                for (let n = 0; n < 3 - k; n++) {
+                  const y = 1.195 + 0.203 * n;
+                  cyl(x, y, z - 0.255, 0.083, 0.202, 0xe1cc98);
+                  cyl(x, y + 0.018, z - 0.255, 0.085, 0.082, 0xc63221);
+                  for (const h of [-0.095, 0.095])
+                    cyl(x, y + h, z - 0.255, 0.086, 0.012, 0x918b87, steel);
+                }
+              }
+            continue;
+          }
           cyl(s * 1.9, 1.29, z - 0.8 + j * 0.56, 0.25, 0.4, 0x998880, steel);
           cyl(s * 1.9, 1.49, z - 0.8 + j * 0.56, 0.22, 0.02, black);
           vents.push(new V(s * 1.9, 1.5, z - 0.8 + j * 0.56));
         }
         for (let j = 0; j < 4; j++) {
           const X = s * (1.78 + rand() * 0.1),
-            Z = z + 0.83 + j * 0.35;
+            Z = z + 1.063 + j * 0.33;
           shadow(X, 1.09, Z, 0.58, 0.55);
           for (let i = 0; i < [3, 6, 4, 2][j]; i++) {
             const y = 1.147 + i * 0.05;
@@ -756,12 +819,27 @@ export function build(scene: T.Scene) {
         }
         box(s * 1.51, 2.35, z + 0.51, 0.065, 0.056, 3.63, 0x504741);
         for (let i = 0; i < 3; i++) {
+          if (s < 0 && i < 2) {
+            // Keep the seeded layout of the other blocks stable.
+            for (let n = 0; n < 34; n++) rand();
+            continue;
+          }
           const pz = z - 0.8 + i * 0.56;
           cyl(s * 1.9, 1.496, pz, 0.254, 0.036, 0xe0d9ca);
           cyl(s * 1.9, 1.516, pz, 0.237, 0.009, 0x4c2912);
           for (const d of [-1, 1])
             box(s * (1.9 + d * 0.268), 1.39, pz, 0.074, 0.049, 0.16, black);
-          cyl(s * 1.9, 1.59, pz, 0.014, 0.35, 0x965f32, plain, 0.39 - i * 0.34);
+          if (i !== 2)
+            cyl(
+              s * 1.9,
+              1.59,
+              pz,
+              0.014,
+              0.35,
+              0x965f32,
+              plain,
+              0.39 - i * 0.34,
+            );
           for (let k = 0; k < 17; k++)
             cyl(
               s * 1.9 + rand() * 0.27 - 0.135,
@@ -1839,5 +1917,16 @@ gl_FragColor=vec4(col*(.16+.53*wet)+texture2D(road,uv).rgb*(.137+col)+ring*.042,
   const tube = new T.PointLight(teal, 4, 6);
   tube.position.set(-0.35, 2.65, 6.15);
   scene.add(tube);
-  return { fan, blocks, vents, drips, mat, halo, ground, loaded, visibility };
+  return {
+    faces,
+    fan,
+    blocks,
+    vents,
+    drips,
+    mat,
+    halo,
+    ground,
+    loaded,
+    visibility,
+  };
 }

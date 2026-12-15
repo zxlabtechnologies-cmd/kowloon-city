@@ -1,3 +1,4 @@
+import { neighbourhood } from "./neighbourhood";
 import { stairHeight, upperFloor } from "./route";
 import * as T from "three";
 import { vapour } from "./atmosphere";
@@ -36,6 +37,7 @@ camera.rotation.order = "YXZ";
 camera.position.set(-0.24, 1.59, 6.56);
 camera.rotation.x = 0.087;
 const keys = new Set<string>();
+let people: ReturnType<typeof neighbourhood>;
 let compose: ReturnType<typeof optics>;
 let renderer: T.WebGLRenderer,
   world: ReturnType<typeof build>,
@@ -67,6 +69,7 @@ function pause() {
   if (!active) return;
   active = false;
   keys.clear();
+  people.hide();
   menu.hidden = false;
   hint.hidden = true;
   entry.textContent = "Resume";
@@ -80,6 +83,7 @@ window.addEventListener("blur", pause);
 window.addEventListener("keydown", (e) => {
   if (!active) return;
   keys.add(e.code);
+  if (e.code === "KeyE" && !e.repeat) people.interact();
   if (e.code === "Escape") pause();
   if (e.code === "KeyM" && !e.repeat) {
     sound.click();
@@ -118,6 +122,7 @@ function init() {
   scene.fog = new T.FogExp2(0x143238, 0.047);
   scene.add(new T.HemisphereLight(0xe2fbff, 0x8caead, 1.83));
   world = build(scene);
+  people = neighbourhood(scene, world.faces, audio!.clink);
   compose = optics(renderer, camera);
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", rain);
@@ -188,6 +193,7 @@ export function move(x: number, z: number) {
     if (!upperFloor(x, z)) return;
     level = 12;
   } else {
+    if (people.blocked(x, z)) return;
     if (x < -10.22 && z >= -5 && z < 16) return;
     if (
       world.blocks.some(
@@ -209,7 +215,8 @@ let samples = 0,
   elapsed = 0;
 function frame(now: number) {
   if (!active) return;
-  const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.07);
+  const seconds = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(seconds, 0.07);
   last = now;
   clock += dt;
   const travel = new T.Vector3(axis("KeyD", "KeyA"), 0, axis("KeyS", "KeyW"))
@@ -240,6 +247,7 @@ function frame(now: number) {
     prev !== Math.floor(stride),
   );
   weather();
+  people.update(camera, clock, dt, seconds);
   world.visibility(camera);
   compose(scene);
   samples++;
@@ -262,7 +270,7 @@ function frame(now: number) {
 }
 const fonts = document.fonts.load(
   '700 44px "Noto Sans TC"',
-  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶新華入口洗衣冰室店士多裁縫電器雀館下樓南記麻將茶水出口西梯",
+  "榮記雲吞麵家福安樓大押理髮茶餐廳中西藥房牙醫九龍城寨天台食牛腩魚蛋淨奶新華入口洗衣冰室店士多裁縫電器雀館下樓南記麻將茶水出口西梯多謝",
 );
 document.querySelector("#enter")!.addEventListener("click", async () => {
   if (loading) return;

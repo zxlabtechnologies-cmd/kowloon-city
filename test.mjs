@@ -102,6 +102,56 @@ try {
   });
   await page.keyboard.up("w");
   await page.keyboard.up("Shift");
+  await page.keyboard.press("f");
+  // Position the camera at both shop fronts and step the game clock through each order.
+  if (await page.isVisible("#action"))
+    throw Error("Order offered away from a shop");
+  let yaw = 0;
+  for (const [side, shopZ, order, collect] of [
+    [1, 0, "Wonton noodles", "Eat noodles"],
+    [-1, -12, "Milk tea", "Drink milk tea"],
+  ]) {
+    const next = (-side * Math.PI) / 2;
+    await page.evaluate(
+      async ({ side, shopZ, delta }) => {
+        const game = await import(
+          document.querySelector("script[src*=main]").src
+        );
+        game.move(side * 0.72, shopZ + 0.76);
+        window.dispatchEvent(
+          new MouseEvent("mousemove", {
+            buttons: 1,
+            movementX: delta,
+            movementY: side === 1 ? 183 : 0,
+          }),
+        );
+        window.shopTime = (window.shopTime ?? performance.now()) + 3000;
+        window.stepGame(window.shopTime);
+      },
+      { side, shopZ, delta: (yaw - next) * 500 },
+    );
+    yaw = next;
+    const action = page.locator("#action");
+    if (!(await action.innerText()).toLowerCase().includes(order.toLowerCase()))
+      throw Error("Missing " + order);
+    await page.keyboard.press("e");
+    await page.keyboard.press("e");
+    if (!(await action.textContent()).includes("Preparing"))
+      throw Error("Order skipped preparation");
+    await page.evaluate(() => window.stepGame((window.shopTime += 3500)));
+    if (!(await action.textContent()).includes(collect))
+      throw Error("Order did not arrive");
+    await page.screenshot({
+      path: side === 1 ? "/tmp/noodles.jpg" : "/tmp/milktea.jpg",
+      quality: 91,
+    });
+    await page.keyboard.press("e");
+    if (!(await action.textContent()).includes("Thank you"))
+      throw Error("Could not collect order");
+    await page.evaluate(() => window.stepGame((window.shopTime += 2200)));
+    if (!(await action.textContent()).includes("Order"))
+      throw Error("Counter did not reset");
+  }
   await page.keyboard.press("Escape");
   await page.getByText("Resume").waitFor({ timeout: 25000 });
   if (errors.length) throw Error(errors.join("\n"));

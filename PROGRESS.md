@@ -52,3 +52,13 @@ Climb the west stair marked 西梯 or the east stair marked 天台. The stairs m
 - Future refinements include more varied room layouts and hardware GPU profiling.
 
 [Bridge](docs/views/bridge.jpg) · [Mahjong parlour](docs/views/mahjong.jpg)
+
+## Residents and counter service · 15 December 2026
+
+- Added ten animated residents. Two vendors stir pots and serve orders, two customers eat, four neighbours handle tiles upstairs, and two umbrella carriers cross the side lanes and step aside near the player. The characters use articulated meshes, four original generated face textures and scripted routines. The mahjong game is ambient.
+- Face the red-awning counter for wonton noodles or the green-awning café for milk tea. Press E to order, wait for the serving sound and press E again to eat or drink. Orders are free and each counter resets independently.
+- Added an enamel cup, bowls of noodles, tea boiler, milk tins, ceramic clinks and spatial tile sounds. Corrected hand positions, counter clearance and the pickup transition during visual checks.
+- Passed npm run build and npm test. Chromium checks cover proximity, duplicate input during preparation, both orders, pickup and reset, along with the existing exploration tests. Software WebGL issued readback warnings during screenshot capture. Real GPU frame rates remain unmeasured.
+- Remaining refinements include more character variations, longer routines and collision avoidance in crowded areas.
+
+[Wonton noodles](docs/views/noodles.jpg) · [Milk tea](docs/views/milktea.jpg) · [Mahjong players](docs/views/players.jpg) · [Cross lane](docs/views/streetlife.jpg)
